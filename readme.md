@@ -47,7 +47,8 @@ cargo run --manifest-path rust/Cargo.toml -- load-tiles --json-dir out/walk --db
 
 `-s <dir>` still writes the old `<dir>/walk/<x>-<z>.json` files, byte for byte
 identical to the node version's output apart from the collision the opcode fixes
-below restored; it is useful for diffing but the json only ever contributed one
+below restored and walls in a neighbouring mapsquare, which node ignored when
+computing the tiles along the border; it is useful for diffing but the json only ever contributed one
 column (`walkMask`) to the database. `-s` and `--db` can be combined.
 
 | `walkflags` flag | |

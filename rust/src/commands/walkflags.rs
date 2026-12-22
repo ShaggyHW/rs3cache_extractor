@@ -31,7 +31,7 @@ use crate::walk::diagnostics::{
 };
 use crate::walk::export::{collect_masks, mask_index, render_chunk, SQUARE_TILES};
 use crate::walk::grid::{build_grid, Grid};
-use crate::walk::mapsquare::{load_square, SquareData, CHUNK_SIZE, SQUARE_LEVELS};
+use crate::walk::mapsquare::{load_square, SquareData, CHUNK_SIZE, SQUARE_LEVELS, WORLD_STRIDE};
 use crate::walk::objdef::{
     parse_object, resolve_defs, DefStatus, ObjectDef, OpcodeIssue, RawObject,
 };
@@ -266,6 +266,24 @@ pub fn extract(
                     &defs,
                     &mut dropped_locs,
                 );
+                // Walls just across the border block steps out of this square too,
+                // and large locs can reach into it, so the neighbours' locs count
+                // as well. Their dropped ids are reported by their own chunk.
+                let mut ignored = Vec::new();
+                for (nx, nz, neighbour) in &neighbours {
+                    // Column -1 and 128 alias onto the far side of the world (see
+                    // `load_square`); their locs do not belong next to this square.
+                    if (*nx, *nz) == (cx, cz) || !(0..WORLD_STRIDE).contains(nx) {
+                        continue;
+                    }
+                    grid.apply_locs(
+                        &neighbour.locs,
+                        nx * CHUNK_SIZE,
+                        nz * CHUNK_SIZE,
+                        &defs,
+                        &mut ignored,
+                    );
+                }
 
                 let mut ok = true;
                 if let Some(walk_dir) = walk_dir {
